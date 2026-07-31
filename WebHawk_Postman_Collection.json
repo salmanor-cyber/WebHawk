@@ -1,0 +1,246 @@
+{
+    "info": {
+        "name": "WebHawk API Tests",
+        "description": "Postman collection for testing the WebHawk Flask cyber security middleware project.",
+        "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+    },
+    "variable": [
+        {
+            "key": "baseUrl",
+            "value": "http://localhost:5000"
+        },
+        {
+            "key": "backendUrl",
+            "value": "http://localhost:5001"
+        },
+        {
+            "key": "token",
+            "value": ""
+        },
+        {
+            "key": "api_key",
+            "value": ""
+        }
+    ],
+    "item": [
+        {
+            "name": "Health Check",
+            "request": {
+                "method": "GET",
+                "header": [],
+                "url": "{{baseUrl}}/health"
+            }
+        },
+        {
+            "name": "Register User",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"full_name\": \"Final Test\",\n    \"email\": \"final@test.com\",\n    \"password\": \"Test1234\"\n}"
+                },
+                "url": "{{baseUrl}}/auth/register"
+            }
+        },
+        {
+            "name": "Login User",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "var jsonData = pm.response.json();",
+                            "if (jsonData.token) {",
+                            "    pm.collectionVariables.set('token', jsonData.token);",
+                            "}"
+                        ],
+                        "type": "text/javascript"
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"email\": \"final@test.com\",\n    \"password\": \"Test1234\"\n}"
+                },
+                "url": "{{baseUrl}}/auth/login"
+            }
+        },
+        {
+            "name": "Register Backend",
+            "event": [
+                {
+                    "listen": "test",
+                    "script": {
+                        "exec": [
+                            "var jsonData = pm.response.json();",
+                            "if (jsonData.api_key) {",
+                            "    pm.collectionVariables.set('api_key', jsonData.api_key);",
+                            "}"
+                        ],
+                        "type": "text/javascript"
+                    }
+                }
+            ],
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"token\": \"{{token}}\",\n    \"service_name\": \"Final Backend\",\n    \"target_url\": \"http://localhost:5001\"\n}"
+                },
+                "url": "{{baseUrl}}/backends/register"
+            }
+        },
+        {
+            "name": "Get Backends",
+            "request": {
+                "method": "GET",
+                "header": [
+                    {
+                        "key": "Authorization",
+                        "value": "Bearer {{token}}"
+                    }
+                ],
+                "url": "{{baseUrl}}/backends"
+            }
+        },
+        {
+            "name": "Security Scan - SQL Injection",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"backend_id\": 1,\n    \"request_data\": {\n        \"query\": \"' OR 1=1 --\"\n    }\n}"
+                },
+                "url": "{{baseUrl}}/security/scan"
+            }
+        },
+        {
+            "name": "Security Scan - XSS",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"backend_id\": 1,\n    \"request_data\": {\n        \"comment\": \"<script>alert(1)</script>\"\n    }\n}"
+                },
+                "url": "{{baseUrl}}/security/scan"
+            }
+        },
+        {
+            "name": "Rate Limit Check",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"backend_id\": 1,\n    \"endpoint\": \"/api/rate-test\"\n}"
+                },
+                "url": "{{baseUrl}}/security/rate-limit"
+            }
+        },
+        {
+            "name": "Proxy - Safe Request",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"api_key\": \"{{api_key}}\",\n    \"endpoint\": \"/api/proxy-test\",\n    \"request_data\": {\n        \"query\": \"hello final test\"\n    }\n}"
+                },
+                "url": "{{baseUrl}}/proxy/request"
+            }
+        },
+        {
+            "name": "Proxy - SQL Injection Block",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"api_key\": \"{{api_key}}\",\n    \"endpoint\": \"/api/proxy-test\",\n    \"request_data\": {\n        \"query\": \"' OR 1=1 --\"\n    }\n}"
+                },
+                "url": "{{baseUrl}}/proxy/request"
+            }
+        },
+        {
+            "name": "Proxy - XSS Block",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"api_key\": \"{{api_key}}\",\n    \"endpoint\": \"/api/proxy-test\",\n    \"request_data\": {\n        \"comment\": \"<script>alert(1)</script>\"\n    }\n}"
+                },
+                "url": "{{baseUrl}}/proxy/request"
+            }
+        },
+        {
+            "name": "Logout User",
+            "request": {
+                "method": "POST",
+                "header": [
+                    {
+                        "key": "Content-Type",
+                        "value": "application/json"
+                    }
+                ],
+                "body": {
+                    "mode": "raw",
+                    "raw": "{\n    \"token\": \"{{token}}\"\n}"
+                },
+                "url": "{{baseUrl}}/auth/logout"
+            }
+        }
+    ]
+}
